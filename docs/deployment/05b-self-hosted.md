@@ -12,7 +12,7 @@ This guide describes running Shibboleth Link without Cloudflare Workers. It uses
 
 ## Prerequisites
 
-- Node.js 22 or newer.
+- Node.js 22.23.4 or newer for the full build. Use a patched LTS release.
 - npm.
 - HTTPS endpoint accepted by your SAML IdP.
 - Discord application with OAuth redirect URL configured.
@@ -113,11 +113,11 @@ Install dependencies and build both packages:
 
 ```bash
 cd client
-npm install
+npm ci
 npm run build
 
 cd ../server
-npm install
+npm ci
 npm run build
 ```
 

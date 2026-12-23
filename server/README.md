@@ -92,7 +92,7 @@ This registers normal server commands globally and operator commands only in `OP
 Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
 Run the API locally:
@@ -122,5 +122,5 @@ npm run db:migrate:remote
 - Verified Server status gates NetID-revealing lookup/export features.
 - `/lookup` can be run outside the configured admin channel, but those responses are ephemeral; `/export` and `/delete-links` require the admin channel.
 - Discord interactions are verified with Ed25519 request signatures.
-- OAuth/SAML state and SAML request IDs prevent replay and account mix-up.
+- OAuth and SAML state bind callbacks to a flow. Each SAML request ID can be used only once. Node-SAML also rejects repeated assertions. The IdP must send an assertion ID and a `NotOnOrAfter` expiry in the conditions or subject confirmation data.
 - Operator bans can block Discord users, Discord servers, or UIUC NetIDs.

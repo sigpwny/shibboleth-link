@@ -7,6 +7,7 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/node.ts",
     "start": "node dist/node.js",
+    "test": "node --import tsx --test test/*.test.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "worker:dev": "wrangler dev src/worker.ts --local",
     "worker:deploy": "tsx src/scripts/deploy-worker.ts",
@@ -23,23 +24,28 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@hono/node-server": "^2.1.1",
-    "@node-saml/node-saml": "^5.1.0",
+    "@hono/node-server": "^2.1.13",
+    "@node-saml/node-saml": "^5.2.0",
     "better-sqlite3": "^12.11.1",
-    "dotenv": "^16.1.4",
-    "hono": "^4.13.3",
+    "dotenv": "^16.6.1",
+    "hono": "^4.13.28",
     "jose": "^5.10.0",
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260822.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/better-sqlite3": "^7.6.13",
-    "@types/node": "^24.0.0",
-    "tsx": "^4.20.3",
-    "typescript": "^5.8.0",
-    "wrangler": "^4.125.0"
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22.19.0"
+  },
+  "allowScripts": {
+    "better-sqlite3": true,
+    "esbuild": true,
+    "workerd": true
   }
 }

@@ -15,13 +15,17 @@ class StorageCacheProvider implements CacheProvider {
 
   async saveAsync(key: string, value: string): Promise<CacheItem | null> {
     const now = Date.now();
-    await this.storage.saveSamlRequest({
+    const saved = await this.saveIfAbsentAsync(key, value, now + SAML_REQUEST_TTL_MS);
+    return saved ? { value, createdAt: now } : null;
+  }
+
+  async saveIfAbsentAsync(key: string, value: string, expiresAtMs: number): Promise<boolean> {
+    return this.storage.saveSamlRequestIfAbsent({
       id: key,
       value,
-      createdAt: now,
-      expiresAt: now + SAML_REQUEST_TTL_MS,
+      createdAt: Date.now(),
+      expiresAt: expiresAtMs,
     });
-    return { value, createdAt: now };
   }
 
   async getAsync(key: string): Promise<string | null> {
@@ -30,10 +34,10 @@ class StorageCacheProvider implements CacheProvider {
   }
 
   async removeAsync(key: string | null): Promise<string | null> {
-    if (!key) {
-      return null;
-    }
+    return key ? this.consumeAsync(key) : null;
+  }
 
+  async consumeAsync(key: string): Promise<string | null> {
     const request = await this.storage.consumeSamlRequest(key, Date.now());
     return request?.value ?? null;
   }
@@ -94,6 +98,7 @@ export function createSamlClient(env: AppEnv, storage: Storage): SAML {
     identifierFormat: null,
     disableRequestAcsUrl: Boolean(env.SAML_ACS_INDEX),
     validateInResponseTo: ValidateInResponseTo.always,
+    rejectReplayedAssertions: true,
     requestIdExpirationPeriodMs: SAML_REQUEST_TTL_MS,
     acceptedClockSkewMs: 60_000,
     cacheProvider: new StorageCacheProvider(storage),
@@ -102,7 +107,7 @@ export function createSamlClient(env: AppEnv, storage: Storage): SAML {
 
 export async function getSamlLoginUrl(env: AppEnv, storage: Storage, relayState: string): Promise<string> {
   const client = createSamlClient(env, storage);
-  return client.getAuthorizeUrlAsync(relayState, undefined, {});
+  return client.getAuthorizeUrlAsync(relayState, {});
 }
 
 export async function validateSamlPost(env: AppEnv, storage: Storage, samlResponse: string): Promise<ShibbolethProfile> {

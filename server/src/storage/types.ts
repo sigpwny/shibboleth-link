@@ -151,7 +151,7 @@ export interface Storage {
   upsertRoleMapping(mapping: RoleMapping): Promise<void>;
   removeRoleMapping(guildId: string, affiliation: string): Promise<boolean>;
   createAuditEvent(event: AuditEvent): Promise<void>;
-  saveSamlRequest(request: SamlRequest): Promise<void>;
+  saveSamlRequestIfAbsent(request: SamlRequest): Promise<boolean>;
   getSamlRequest(id: string, now: number): Promise<SamlRequest | null>;
   consumeSamlRequest(id: string, now: number): Promise<SamlRequest | null>;
   cleanupTransientRows(cutoff: number): Promise<CleanupResult>;

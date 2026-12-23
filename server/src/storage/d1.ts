@@ -414,11 +414,15 @@ export class D1Storage implements Storage {
     ).run();
   }
 
-  async saveSamlRequest(request: SamlRequest): Promise<void> {
-    await this.db.prepare(`
+  async saveSamlRequestIfAbsent(request: SamlRequest): Promise<boolean> {
+    const result = await this.db.prepare(`
       INSERT INTO saml_requests (id, value, created_at, expires_at, consumed_at)
       VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET value = excluded.value, created_at = excluded.created_at,
+        expires_at = excluded.expires_at, consumed_at = excluded.consumed_at
+      WHERE saml_requests.expires_at <= excluded.created_at
     `).bind(request.id, request.value, request.createdAt, request.expiresAt, request.consumedAt ?? null).run();
+    return result.meta.changes === 1;
   }
 
   async getSamlRequest(id: string, now: number): Promise<SamlRequest | null> {
@@ -440,17 +444,12 @@ export class D1Storage implements Storage {
   }
 
   async consumeSamlRequest(id: string, now: number): Promise<SamlRequest | null> {
-    const result = await this.db.prepare(`
+    const row = await this.db.prepare(`
       UPDATE saml_requests
       SET consumed_at = ?
       WHERE id = ? AND consumed_at IS NULL AND expires_at > ?
-    `).bind(now, id, now).run();
-
-    if (!result.meta.changes) {
-      return null;
-    }
-
-    const row = await this.db.prepare('SELECT * FROM saml_requests WHERE id = ?').bind(id).first<Record<string, unknown>>();
+      RETURNING *
+    `).bind(now, id, now).first<Record<string, unknown>>();
 
     return row
       ? {

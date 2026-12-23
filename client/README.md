@@ -24,7 +24,7 @@ This package contains the static Astro/Svelte frontend for Shibboleth Link.
 Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
 Run the dev server:
