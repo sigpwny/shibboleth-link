@@ -224,21 +224,26 @@ export class MemoryStorage implements Storage {
     this.audit.push(event);
   }
 
-  async saveSamlRequest(request: SamlRequest): Promise<void> {
+  async saveSamlRequestIfAbsent(request: SamlRequest): Promise<boolean> {
+    const existing = this.samlRequests.get(request.id);
+    if (existing && existing.expiresAt > request.createdAt) {
+      return false;
+    }
     this.samlRequests.set(request.id, request);
+    return true;
   }
 
   async getSamlRequest(id: string, now: number): Promise<SamlRequest | null> {
     const request = this.samlRequests.get(id);
-    if (!request || request.consumedAt || request.expiresAt <= now) {
+    if (!request || request.consumedAt !== undefined || request.expiresAt <= now) {
       return null;
     }
     return request;
   }
 
   async consumeSamlRequest(id: string, now: number): Promise<SamlRequest | null> {
-    const request = await this.getSamlRequest(id, now);
-    if (!request) {
+    const request = this.samlRequests.get(id);
+    if (!request || request.consumedAt !== undefined || request.expiresAt <= now) {
       return null;
     }
     const consumed = { ...request, consumedAt: now };

@@ -410,11 +410,15 @@ export class SqliteStorage implements Storage {
     );
   }
 
-  async saveSamlRequest(request: SamlRequest): Promise<void> {
-    this.db.prepare(`
+  async saveSamlRequestIfAbsent(request: SamlRequest): Promise<boolean> {
+    const result = this.db.prepare(`
       INSERT INTO saml_requests (id, value, created_at, expires_at, consumed_at)
       VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET value = excluded.value, created_at = excluded.created_at,
+        expires_at = excluded.expires_at, consumed_at = excluded.consumed_at
+      WHERE saml_requests.expires_at <= excluded.created_at
     `).run(request.id, request.value, request.createdAt, request.expiresAt, request.consumedAt ?? null);
+    return result.changes === 1;
   }
 
   async getSamlRequest(id: string, now: number): Promise<SamlRequest | null> {
@@ -436,17 +440,12 @@ export class SqliteStorage implements Storage {
   }
 
   async consumeSamlRequest(id: string, now: number): Promise<SamlRequest | null> {
-    const result = this.db.prepare(`
+    const row = this.db.prepare(`
       UPDATE saml_requests
       SET consumed_at = ?
       WHERE id = ? AND consumed_at IS NULL AND expires_at > ?
-    `).run(now, id, now);
-
-    if (!result.changes) {
-      return null;
-    }
-
-    const row = this.db.prepare('SELECT * FROM saml_requests WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+      RETURNING *
+    `).get(now, id, now) as Record<string, unknown> | undefined;
 
     return row
       ? {

@@ -13,7 +13,7 @@ This guide describes one deployment option for Shibboleth Link. Cloudflare is no
 ## Prerequisites
 
 - Cloudflare account with access to the target zone.
-- Node.js and npm.
+- Node.js 22.23.4 or newer and npm. Use a patched LTS release.
 - A Discord application and bot token.
 - SAML SP private key and IdP certificate.
 - IdP metadata/registration with the ACS callback URL.
@@ -168,7 +168,7 @@ Build the Astro site from `client/` if you want to verify frontend output direct
 
 ```bash
 cd client
-npm install
+npm ci
 npm run build
 ```
 
